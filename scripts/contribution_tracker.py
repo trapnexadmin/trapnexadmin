@@ -4,7 +4,8 @@ import json
 import os
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
+from urllib.error import HTTPError
 
 USER = os.environ['TRACKER_LOGIN'].lower()
 TOKEN = os.environ['TRACKER_TOKEN']
@@ -17,9 +18,14 @@ def pages(path, **params):
     url = 'https://api.github.com' + path + '?' + urlencode({'per_page': 100, **params})
     while url:
         req = Request(url, headers={'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'})
-        with urlopen(req, timeout=60) as res:
-            yield from json.load(res)
-            links = res.headers.get('Link', '')
+        try:
+            with urlopen(req, timeout=60) as res:
+                yield from json.load(res)
+                links = res.headers.get('Link', '')
+        except HTTPError as exc:
+            if exc.code == 409 and path.endswith('/commits'):
+                return
+            raise RuntimeError(f'GitHub API failed: HTTP {exc.code}') from None
         url = next((p.split(';')[0].strip()[1:-1] for p in links.split(',') if 'rel="next"' in p), None)
 
 
@@ -66,3 +72,7 @@ if __name__ == '__main__':
     Path('assets').mkdir(exist_ok=True)
     for theme in ('dark','light'):
         Path(f'assets/contributions-{theme}.svg').write_text(render(days, theme == 'dark'), encoding='utf-8')
+
+    Path('data').mkdir(exist_ok=True)
+    summary = {'start': START.isoformat(), 'end': TODAY.isoformat(), 'total': sum(days.values()), 'days': {d.isoformat(): n for d, n in sorted(days.items())}}
+    Path('data/activity-summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
