@@ -1,5 +1,10 @@
 ## Hi there 👋
 
+Unique GitHub-attributed commits across accessible repository branches (last 365 days, UTC). Separate from the native GitHub contribution graph.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/contributions-dark.svg">
+  <img alt="All-branch contribution heatmap" src="./assets/contributions-light.svg">
+</picture>
 <!--
 **trapnexadmin/trapnexadmin** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
 
