@@ -1,0 +1,30 @@
+name: All-branch contribution tracker
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: contribution-tracker
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate aggregate heatmap
+        env:
+          TRACKER_LOGIN: ${{ github.repository_owner }}
+          TRACKER_TOKEN: ${{ secrets.TRACKER_TOKEN }}
+          TRACKER_PRIVATE_REPOS: ${{ secrets.TRACKER_PRIVATE_REPOS }}
+        run: python3 scripts/contribution_tracker.py
+      - name: Publish generated images
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/contributions-dark.svg assets/contributions-light.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: refresh aggregate contribution heatmap'
+            git push
+          fi
